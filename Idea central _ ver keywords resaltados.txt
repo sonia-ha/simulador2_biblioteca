@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resaltador de Idea Central</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f6f8fb;
+      color: #333;
+      padding: 2rem;
+    }
+    h2 {
+      color: #005b99;
+    }
+    input {
+      width: 100%;
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      margin-top: 10px;
+    }
+    button {
+      margin-top: 10px;
+      background-color: #0078d7;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button:hover {
+      background-color: #005fa3;
+    }
+    .output {
+      margin-top: 20px;
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+  </style>
+</head>
+<body>
+
+  <h2>💡 Captura tu idea central</h2>
+  <p>Escribe la idea que has encontrado en la diapositiva anterior. Las palabras clave se resaltarán automáticamente.</p>
+
+  <input id="idea" type="text" placeholder="Ejemplo: Historia de los museos de arte en Latinoamérica">
+  <br>
+  <button onclick="resaltarIdea()">Resaltar idea</button>
+
+  <div class="output" id="resultado"></div>
+
+  <script>
+    function resaltarIdea() {
+      const input = document.getElementById('idea').value.trim();
+      const resultado = document.getElementById('resultado');
+      resultado.innerHTML = '';
+
+      if (input === '') {
+        alert('Por favor, ingresa una idea central.');
+        return;
+      }
+
+      // Palabras comunes que no se consideran clave
+      const stopwords = [
+        'el','la','los','las','un','una','unos','unas',
+        'de','del','al','a','en','con','por','para','y','o','u',
+        'se','es','son','que','su','sus','un','una','lo','como',
+        'más','menos','entre','sin','sobre','ya','pero','muy','también'
+      ];
+
+      const palabras = input.split(/\s+/);
+      const resaltado = palabras.map(palabra => {
+        const limpia = palabra.toLowerCase().replace(/[.,;:!?]/g, '');
+        if (!stopwords.includes(limpia) && limpia.length > 3) {
+          return `<b>${palabra}</b>`;
+        }
+        return palabra;
+      }).join(' ');
+
+      resultado.innerHTML = `<p>${resaltado}</p>`;
+    }
+  </script>
+
+</body>
+</html>

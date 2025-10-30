@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Generador de Broader Terms (versión con coincidencia parcial)</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f6f8fb;
+      color: #333;
+      padding: 2rem;
+    }
+    h2 { color: #005b99; }
+    textarea {
+      width: 100%;
+      height: 120px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    button {
+      margin-top: 10px;
+      background-color: #0078d7;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button:hover { background-color: #005fa3; }
+    ul {
+      margin-top: 20px;
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      list-style: none;
+    }
+    li {
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-left: 4px solid #0078d7;
+    }
+    .word { font-weight: bold; color: #005b99; text-transform: none; }
+    .hint { color: #666; font-size: 0.95rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+  <h2>🌐 Generador de términos amplios</h2>
+  <p>Introduce tu lista de palabras clave separadas por comas o saltos de línea. El sistema devolverá términos más amplios o contextuales relacionados con cada una.</p>
+
+  <textarea id="inputWords" placeholder="Ejemplo: música, cine, danza, arte"></textarea>
+  <br>
+  <button onclick="generarBroaderTerms()">CREA TU CUARTA LISTA DE PALABRAS CLAVE</button>
+  <div class="hint">Las búsquedas son insensibles a mayúsculas y tildes; se intentarán coincidencias parciales y sugerencias si no hay coincidencia exacta.</div>
+
+  <ul id="outputList"></ul>
+
+   <script>
+   // --- Normalización universal: elimina tildes y diacríticos, pasa a minúsculas, limpia signos ---
+function normalizarClave(s) {
+  if (!s) return "";
+  return s
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")                  // separa letras y diacríticos (á → a + ́ )
+    .replace(/[\u0300-\u036f]/g, "")  // elimina los diacríticos combinados
+    .replace(/[^\w\s]/g, "")          // elimina signos y puntuación
+    .replace(/\s+/g, " ")             // colapsa espacios múltiples
+    .trim();
+}
+
+    // --- Diccionario de términos amplios (sin cambios en tus datos) ---
+    const broaderDict = {
+  "música": ["arte sonoro", "expresiones artísticas", "industrias culturales", "cultura musical"],
+  "composición": ["creación musical", "estructura sonora", "arte sonoro", "producción artística"],
+  "mexicana": ["cultura mexicana", "identidad nacional", "tradición artística", "expresiones culturales"],
+  "mexicano": ["cultura mexicana", "patrimonio cultural", "identidad nacional", "comunidad artística"],
+  "méxico": ["contexto nacional", "cultura mexicana", "estudios regionales", "identidad nacional"],
+  "cine": ["audiovisual", "medios de comunicación", "industrias creativas", "cultura visual"],
+  "plataformas": ["medios digitales", "canales de difusión", "ecosistemas digitales", "arquitectura de medios"],
+  "digitales": ["sociedad digital", "nuevos medios", "tecnología de la información", "comunicación electrónica"],
+  "improvisación": ["prácticas performativas", "técnicas escénicas", "procedimientos creativos", "dinámica grupal"],
+  "danza": ["artes escénicas", "cultura corporal", "educación artística", "performatividad"],
+  "contemporánea": ["arte contemporáneo", "prácticas actuales", "movimientos recientes", "posmodernidad"],
+  "herencia musical": ["patrimonio sonoro", "tradición cultural", "memoria colectiva", "legado artístico"],
+  "directores": ["profesionales del arte", "líderes escénicos", "creadores culturales", "productores artísticos"],
+  "orquesta": ["agrupación musical", "música sinfónica", "institución cultural", "expresiones sonoras colectivas"],
+  "siglo xx": ["modernidad", "vanguardias artísticas", "evolución cultural", "movimientos históricos"],
+  "siglo 20": ["modernidad", "vanguardias artísticas", "evolución cultural", "movimientos históricos"],
+  "siglo veinte": ["modernidad", "vanguardias artísticas", "evolución cultural", "movimientos históricos"],
+  "siglo xxi": ["arte contemporáneo", "nuevos medios", "sociedad digital", "globalización cultural"],
+  "siglo 21": ["arte contemporáneo", "nuevos medios", "sociedad digital", "globalización cultural"],
+  "siglo veintiuno": ["arte contemporáneo", "nuevos medios", "sociedad digital", "globalización cultural"],
+  "diseño": ["artes aplicadas", "producción cultural", "estudios de diseño", "práctica profesional"],
+  "escenarios en": ["espacios escénicos", "producción teatral", "artes escénicas", "entornos culturales"],
+  "teatro": ["artes escénicas", "producción escénica", "literatura dramática", "cultura teatral"],
+  "musical": ["música", "arte sonoro", "producción escénica", "expresiones culturales"],
+  "creación": ["procesos creativos", "producción artística", "innovación cultural", "práctica artística"],
+  "tecnología": ["innovación", "nuevos medios", "humanidades digitales", "industrias tecnológicas"],
+  "especializada": ["formación técnica", "tecnología aplicada", "capacitación profesional", "innovación avanzada"],
+  "narrativa": ["teoría literaria", "comunicación", "estudios culturales", "medios y narrativas"],
+  "visual": ["cultura visual", "estudios visuales", "comunicación gráfica", "representación"],
+  "experimentación": ["arte contemporáneo", "prácticas experimentales", "investigación artística", "laboratorios creativos"],
+  "arte": ["humanidades", "estudios culturales", "expresión creativa", "cultura visual"],
+  "materiales": ["recursos creativos", "materia prima artística", "sustentabilidad material", "técnicas y soportes"],
+  "reciclados": ["prácticas sostenibles", "arte ecológico", "economía circular", "materiales reusados"],
+  "contenidos": ["medios y contenidos", "gestión cultural", "programación temática", "curaduría"],
+  "culturales": ["patrimonio cultural", "identidad colectiva", "diversidad artística", "políticas culturales"],
+  "redes sociales": ["comunicación digital", "plataformas sociales", "sociedad de la información", "interacción cultural"],
+  "teatro clásico": ["tradición teatral", "canon dramático", "patrimonio escénico", "obras canónicas"],
+  "escenarios": ["espacios escénicos", "infraestructura cultural", "ámbitos performativos", "lugares de representación"],
+  "méxico prehispánico": ["civilización mesoamericana", "patrimonio arqueológico", "cosmovisión indígena", "raíces culturales"],
+  "pintura": ["artes plásticas", "historia del arte", "expresiones visuales", "patrimonio cultural"],
+  "estados unidos": ["contexto internacional", "cultura global", "industria cultural", "influencia artística"],
+  "arte perspectiva de género": ["estudios de género", "teoría crítica", "representación feminista", "políticas culturales"],
+  "género": ["estudios de género", "teoría crítica", "identidad y representación", "políticas culturales"],
+  "enseñanza": ["educación", "pedagogía", "formación profesional", "políticas educativas"],
+  "evolución": ["historia", "cambios culturales", "desarrollo disciplinario", "trayectorias artísticas"],
+"historia": ["cultura", "humanidades", "conocimiento"],
+ "museos": ["patrimonio cultural", "educación", "turismo"],
+"latinoamerica":  ["américa", "hemisferio occidental", "países en desarrollo"]
+
+
+    };
+
+// --- 🔧 Crear un diccionario paralelo con claves normalizadas ---
+const normalizedBroaderDict = {};
+for (const clave in broaderDict) {
+  const claveNormalizada = normalizarClave(clave);
+  normalizedBroaderDict[claveNormalizada] = broaderDict[clave];
+}
+
+    // --- Función principal ---
+    function generarBroaderTerms() {
+      const entrada = document.getElementById("inputWords").value;
+      const salida = document.getElementById("outputList");
+      salida.innerHTML = "";
+
+      if (!entrada.trim()) {
+        alert("Por favor, ingresa al menos una palabra clave (keyword).");
+        return;
+      }
+
+      const tokens = entrada
+        .split(/[\n,]+/)
+        .map(t => normalizarClave(t))
+        .filter(t => t.length > 0);
+
+      tokens.forEach(token => {
+        const li = document.createElement("li");
+        let broader = broaderDict[token];
+
+  // Si no hay coincidencia exacta, aplicar búsqueda flexible (usando claves normalizadas)
+if (!broader) {
+  // 1️⃣ Búsqueda parcial con claves normalizadas
+  const parcial = Object.keys(normalizedBroaderDict).find(
+    k => k.includes(token) || token.includes(k)
+  );
+  if (parcial) broader = normalizedBroaderDict[parcial];
+}
+
+if (!broader) {
+  // 2️⃣ Intento con primera palabra (por si es compuesta)
+  const primera = token.split(" ")[0];
+  if (normalizedBroaderDict[primera]) broader = normalizedBroaderDict[primera];
+}
+
+
+        // Mostrar resultado
+        if (broader) {
+          li.innerHTML = `<span class="word">${token}</span>: ${broader.join(", ")}`;
+        } else {
+          const sugerencias = sugerirClaves(token);
+          if (sugerencias.length > 0) {
+            li.innerHTML = `<span class="word">${token}</span>: <i>sin coincidencia exacta. Sugerencias:</i> ${sugerencias.join(", ")}`;
+          } else {
+            li.innerHTML = `<span class="word">${token}</span>: <i>broader terms no encontrados</i>`;
+          }
+        }
+        salida.appendChild(li);
+      });
+    }
+
+    // --- Sugerir claves cercanas ---
+    function sugerirClaves(token) {
+      const keys = Object.keys(broaderDict);
+      const sugerencias = keys.filter(k => k.includes(token) || token.includes(k));
+      return sugerencias.slice(0, 6).map(s => s);
+    }
+  </script>
+
+</body>
+</html>

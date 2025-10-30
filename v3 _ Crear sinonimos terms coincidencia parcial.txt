@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generador de Sinónimos (versión corregida)</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f6f8fb;
+      color: #333;
+      padding: 2rem;
+    }
+    h2 {
+      color: #005b99;
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    button {
+      margin-top: 10px;
+      background-color: #0078d7;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button:hover {
+      background-color: #005fa3;
+    }
+    ul {
+      margin-top: 20px;
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    li {
+      margin: 5px 0;
+      padding: 5px 10px;
+      border-left: 4px solid #0078d7;
+    }
+    .word {
+      font-weight: bold;
+      color: #005b99;
+    }
+    .note {
+      font-size: 0.9rem;
+      color: #666;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>🔍 Generador de Sinónimos</h2>
+  <p>Introduce tu lista de palabras clave (keywords) separadas por comas o saltos de línea.  
+     Ejemplo: <i>música, cine, danza, composición, México</i></p>
+
+  <textarea id="inputWords" placeholder="Ejemplo: artista, internacional, bellas artes"></textarea>
+  <br>
+  <button onclick="generarSinonimos()">CREA TU SEGUNDA LISTA DE PALABRAS CLAVE</button>
+
+  <div class="note">Las búsquedas son insensibles a mayúsculas, acentos y signos. Se intentarán coincidencias parciales si no hay resultados exactos.</div>
+
+  <ul id="outputList"></ul>
+
+  <script>
+  // --- Normalización universal ---
+  function normalizarClave(s) {
+    if (!s) return "";
+    return s
+      .trim()
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")  // elimina tildes
+      .replace(/[^\w\s]/g, "")          // elimina signos
+      .replace(/\s+/g, " ")             // espacios simples
+      .trim();
+  }
+
+  // --- Diccionario original ---
+  const diccionario = {
+    "Evolucion": ["desarrollo", "progreso"],
+    "composicion": ["creación", "estructura"],
+    "música": ["melodía", "canción"],
+    "mexicana": ["nacional", "tradicional"],
+    "mexicano": ["nacional", "azteca"],
+    "Mexico": ["nación mexicana", "territorio azteca"],
+    "cine": ["filmografía", "películas"],
+    "plataformas digitales": ["medios en línea", "servicios de streaming"],
+    "improvisacion": ["espontaneidad", "creación libre"],
+    "danza contemporanea": ["baile moderno", "coreografía actual"],
+    "herencia musical": ["legado sonoro", "tradición artística"],
+    "Directores": ["realizadores", "conductores"],
+    "orquesta": ["ensamble", "agrupación musical"],
+    "siglo xx": ["siglo 20", "era moderna"],
+    "siglo 20": ["siglo veinte", "época moderna"],
+    "siglo veinte": ["siglo xx", "era contemporánea"],
+    "siglo xxi": ["siglo 21", "era actual"],
+    "siglo 21": ["siglo xxi", "era digital"],
+    "siglo veintiuno": ["siglo 21", "época contemporánea"],
+    "diseño": ["creación", "conceptualización"],
+    "escenarios en teatro musical": ["ambientaciones escénicas", "espacios teatrales"],
+    "Creacion": ["innovación", "producción"],
+    "tecnología especializada": ["herramientas técnicas", "equipamiento avanzado"],
+    "Narrativa visual": ["relato gráfico", "historia visual"],
+    "Experimentacion": ["ensayo", "prueba creativa"],
+    "arte": ["expresión", "creatividad"],
+    "materiales reciclados": ["elementos reutilizados", "recursos sostenibles"],
+    "creación contenidos culturales": ["producción artística", "desarrollo cultural"],
+    "redes sociales": ["plataformas sociales", "medios digitales"],
+    "teatro clasico": ["drama tradicional", "representación antigua"],
+    "escenarios": ["espacios escénicos", "ambientes"],
+    "Mexico prehispanico": ["México antiguo", "época precolombina"],
+    "pintura": ["arte pictórico", "obra visual"],
+    "Estados Unidos": ["EE. UU.", "nación estadounidense"],
+    "arte perspectiva de género": ["expresión con enfoque de género", "arte feminista"],
+    "genero": ["identidad", "categoría"],
+    "Enseñanza": ["educación", "formación"],
+    "danza": ["baile", "coreografía"],
+"historia": ["crónica", "relato", "pasado", "narrativa histórica"],
+ "museos": ["galerías", "instituciones culturales", "centros de exposición"],
+"latinoamerica":  ["américa latina", "región latinoamericana", "subcontinente latinoamericano"]
+
+
+  };
+
+  // --- Crear diccionario normalizado ---
+  const normalizedDiccionario = {};
+  for (const clave in diccionario) {
+    const claveNormalizada = normalizarClave(clave);
+    normalizedDiccionario[claveNormalizada] = diccionario[clave];
+  }
+
+  // --- Función principal ---
+  function generarSinonimos() {
+    const entradaRaw = document.getElementById("inputWords").value;
+    const salida = document.getElementById("outputList");
+    salida.innerHTML = "";
+
+    if (!entradaRaw.trim()) {
+      alert("Por favor, ingresa al menos una palabra.");
+      return;
+    }
+
+    const tokens = entradaRaw
+      .split(/[\n,]+/)
+      .map(t => normalizarClave(t))
+      .filter(t => t.length > 0);
+
+    tokens.forEach(token => {
+      const li = document.createElement("li");
+      let sinonimos = normalizedDiccionario[token];
+
+      if (!sinonimos) {
+        const singular = token.replace(/s$/, '');
+        if (singular !== token && normalizedDiccionario[singular]) {
+          sinonimos = normalizedDiccionario[singular];
+        }
+      }
+
+      if (!sinonimos) {
+        const parcial = Object.keys(normalizedDiccionario)
+          .find(k => k.includes(token) || token.includes(k));
+        if (parcial) sinonimos = normalizedDiccionario[parcial];
+      }
+
+      if (!sinonimos) {
+        const primera = token.split(' ')[0];
+        if (normalizedDiccionario[primera]) sinonimos = normalizedDiccionario[primera];
+      }
+
+      if (sinonimos) {
+        const original = findOriginalToken(entradaRaw, token) || token;
+        li.innerHTML = `<span class="word">${escapeHtml(original)}</span>: ${sinonimos.join(", ")}`;
+      } else {
+        const sugerencias = sugerirClaves(token);
+        if (sugerencias.length > 0) {
+          li.innerHTML = `<span class="word">${escapeHtml(token)}</span>: <i>sinónimos no encontrados. Sugerencias:</i> ${sugerencias.join(", ")}`;
+        } else {
+          li.innerHTML = `<span class="word">${escapeHtml(token)}</span>: <i>sinónimos no encontrados</i>`;
+        }
+      }
+
+      salida.appendChild(li);
+    });
+  }
+
+  // --- Buscar token original ---
+  function findOriginalToken(rawText, normalizedToken) {
+    const parts = rawText.split(/[\n,]+/).map(p => p.trim()).filter(p => p);
+    for (let p of parts) {
+      if (normalizarClave(p) === normalizedToken) return p;
+    }
+    return null;
+  }
+
+  // --- Sugerir claves similares ---
+  function sugerirClaves(token) {
+    const keys = Object.keys(normalizedDiccionario);
+    const sugerencias = [];
+    keys.forEach(k => {
+      if (k.includes(token) || token.includes(k)) sugerencias.push(k);
+    });
+    return sugerencias.slice(0, 6);
+  }
+
+  // --- Escape de HTML ---
+  function escapeHtml(text) {
+    const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+    return String(text).replace(/[&<>"']/g, m => map[m]);
+  }
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IDEA CENTRAL</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f7f9fc;
+      margin: 2rem;
+      color: #333;
+    }
+    h2 {
+      color: #004b6b;
+    }
+    textarea {
+      width: 100%;
+      height: 120px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    button {
+      margin-top: 10px;
+      background-color: #0078d7;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button:hover {
+      background-color: #005fa3;
+    }
+    ul {
+      margin-top: 20px;
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    li {
+      margin: 5px 0;
+      padding: 5px 10px;
+      border-left: 4px solid #0078d7;
+    }
+  </style>
+</head>
+<body>
+
+  <p>Escribe palabras tomadas de la idea central, pueden ser las mismas o, en caso de verbos, escribir el sustantivo o infinitivo del término.<strong></BR> Al final, oprime el botón azul para crear tu primera lista</strong>.</p>
+
+  <textarea id="inputText" placeholder="Ejemplo: Histórico: Historia, Mexicano: México"></textarea>
+  <br>
+  <button onclick="generateList()">CREA TU PRIMERA LISTA DE PALABRAS</button>
+
+  <h3>TUS PALABRAS CLAVE DE LA IDEA CENTRAL:</h3>
+  <ul id="resultList"></ul>
+
+  <script>
+    function generateList() {
+      const text = document.getElementById('inputText').value.trim();
+      const resultList = document.getElementById('resultList');
+      resultList.innerHTML = ''; // limpiar lista previa
+
+      if (text === '') {
+        alert('Por favor, ingresa algún texto.');
+        return;
+      }
+
+      // separar por comas o saltos de línea
+      const items = text.split(/[\n,]+/).map(item => item.trim()).filter(item => item !== '');
+
+      items.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        resultList.appendChild(li);
+      });
+    }
+  </script>
+
+</body>
+</html>

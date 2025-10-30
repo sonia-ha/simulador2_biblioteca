@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎯 Generador de Narrow Terms (versión con coincidencia parcial)</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f6f8fb;
+      color: #333;
+      padding: 2rem;
+    }
+    h2 { color: #005b99; }
+    textarea {
+      width: 100%;
+      height: 120px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 1rem;
+      resize: vertical;
+    }
+    button {
+      margin-top: 10px;
+      background-color: #0078d7;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button:hover { background-color: #005fa3; }
+    ul {
+      margin-top: 20px;
+      background-color: #fff;
+      padding: 15px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    li {
+      margin: 8px 0;
+      padding: 8px 12px;
+      border-left: 4px solid #0078d7;
+    }
+    .word { font-weight: bold; color: #005b99; text-transform: none; }
+    .hint { color: #666; font-size: 0.95rem; margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+  <h2>🎯 Generador de términos próximos (narrow terms)</h2>
+<p>Copia nuevamente la lista de palabras clave resaltadas en tu idea central. El sistema devolverá términos más específicos relacionados con cada una. Puedes escribirlas separadas por comas o con saltos de línea.</i></BR> Al final, oprime el botón azul para crear tu tercera lista</strong>.</p>  
+
+  <textarea id="inputWords" placeholder="Ejemplo: música, cine, danza, arte"></textarea>
+  <br>
+  <button onclick="generarNarrowTerms()">CREA TU TERCERA LISTA DE PALABRAS CLAVE</button>
+
+  <div class="hint">Las búsquedas son insensibles a tildes y mayúsculas; si no hay coincidencia exacta, se intentarán coincidencias parciales y sugerencias cercanas.</div>
+
+  <ul id="outputList"></ul>
+
+  <script>
+   // --- Normalización universal: elimina tildes y diacríticos, pasa a minúsculas, limpia signos ---
+function normalizarClave(s) {
+  if (!s) return "";
+  return s
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")                  // separa letras y diacríticos (á → a + ́ )
+    .replace(/[\u0300-\u036f]/g, "")  // elimina los diacríticos combinados
+    .replace(/[^\w\s]/g, "")          // elimina signos y puntuación
+    .replace(/\s+/g, " ")             // colapsa espacios múltiples
+    .trim();
+}
+    // --- Diccionario temático de Narrow Terms ---
+    const narrowDict = {
+  "musica": ["música regional mexicana","mariachi contemporáneo","composición experimental","etnomusicología mexicana","fusión sonora urbana"],
+  "composición": ["composición orquestal mexicana","composición contemporánea","estructuras musicales modernas","creación de partituras","procesos compositivos"],
+  "mexicana": ["música tradicional mexicana","arte popular mexicano","teatro nacional","danza regional mexicana"],
+  "mexicano": ["cine mexicano contemporáneo","arte mexicano actual","músicos nacionales","escena cultural mexicana"],
+  "méxico": ["arte y cultura mexicana","identidad nacional en el arte","escenas culturales contemporáneas","producción artística mexicana"],
+  "cine": ["cine independiente mexicano","plataformas de streaming nacionales","producción audiovisual digital","narrativas postmodernas mexicanas","nuevos directores emergentes"],
+  "plataformas": ["plataformas de streaming (OTT)","plataformas de redes sociales","difusión cultural digital","entornos multimedia"],
+  "digitales": ["arte digital interactivo","producción audiovisual digital","difusión en línea","realidad aumentada en arte"],
+  "improvisación": ["improvisación escénica","métodos creativos libres","danza improvisada","técnicas de expresión corporal"],
+  "danza": ["danza contemporánea mexicana","improvisación escénica","coreografía interdisciplinaria","formación de bailarines","danza y tecnología"],
+  "contemporánea": ["arte contemporáneo mexicano","danza contemporánea nacional","expresiones posmodernas","prácticas artísticas recientes"],
+  "herencia musical": ["legado musical mexicano","memoria orquestal nacional","tradición sinfónica mexicana","archivo histórico sonoro"],
+  "directores": ["directores de orquesta mexicanos","trayectorias directorales","música sinfónica mexicana","formación de dirección musical"],
+  "orquesta": ["orquestas sinfónicas mexicanas","formación de músicos","repertorio clásico","ejecución instrumental colectiva"],
+  "siglo xx": ["vanguardias mexicanas","modernismo artístico","muralismo mexicano","movimientos culturales del siglo XX"],
+  "siglo 20": ["vanguardias mexicanas","modernismo artístico","muralismo mexicano","movimientos culturales del siglo XX"],
+  "siglo veinte": ["vanguardias mexicanas","modernismo artístico","muralismo mexicano","movimientos culturales del siglo XX"],
+  "siglo xxi": ["arte digital mexicano","nuevos medios","performance contemporáneo","producción interdisciplinaria"],
+  "siglo 21": ["arte digital mexicano","nuevos medios","performance contemporáneo","producción interdisciplinaria"],
+  "siglo veintiuno": ["arte digital mexicano","nuevos medios","performance contemporáneo","producción interdisciplinaria"],
+  "diseño": ["diseño escenográfico","diseño de vestuario teatral","artes aplicadas contemporáneas","instalaciones visuales"],
+  "escenarios en": ["escenarios digitales","espacios teatrales experimentales","diseño de escenarios","teatro expandido"],
+  "teatro": ["teatro musical mexicano","adaptaciones clásicas en México","diseño escenográfico teatral","dirección escénica contemporánea","dramaturgia mexicana actual"],
+  "musical": ["producción musical escénica","teatro musical contemporáneo","dirección de orquesta mexicana","música escénica nacional"],
+  "creación": ["proyectos artísticos interdisciplinarios","laboratorios creativos","arte colaborativo","innovación artística mexicana"],
+  "tecnología": ["música generativa con IA","producción digital de sonido","realidad aumentada en el arte","arte interactivo en línea","escenografía virtual"],
+  "especializada": ["tecnología escénica","instrumentación avanzada","producción audiovisual profesional","diseño técnico teatral"],
+  "narrativa": ["narrativa visual contemporánea","arte posdigital","fotografía conceptual mexicana","relato visual urbano","videoarte mexicano"],
+  "visual": ["arte visual mexicano","fotografía artística","instalaciones multimedia","arte urbano digital"],
+  "experimentación": ["arte con materiales reciclados","procesos creativos sostenibles","instalaciones sensoriales","hibridación de disciplinas artísticas","laboratorios creativos"],
+  "arte": ["arte ecológico y reciclado","instalaciones interactivas","arte urbano mexicano","arte feminista","arte digital post-2020"],
+  "materiales": ["materiales reciclados en arte","escultura ecológica","técnicas mixtas","instalaciones sustentables"],
+  "reciclados": ["arte con materiales reciclados","upcycling artístico","escultura ecológica","instalaciones con desechos"],
+  "contenidos": ["contenidos culturales digitales","curaduría multimedia","gestión de contenidos artísticos","producción transmedia"],
+  "culturales": ["proyectos culturales comunitarios","difusión artística local","actividades educativas","mediación cultural"],
+  "redes sociales": ["influencia cultural en redes sociales","gestión digital de arte","marketing cultural en línea","microcomunidades creativas","difusión artística en plataformas"],
+  "teatro clásico": ["relecturas contemporáneas de clásicos","adaptaciones teatrales","reinvención del canon","puesta en escena histórica"],
+  "escenarios": ["escenografía inmersiva","espacios teatrales experimentales","escenarios digitales","teatro expandido","montajes híbridos"],
+  "méxico prehispánico": ["iconografía mesoamericana","arte precolombino reinterpretado","referencias prehispánicas en pintura","símbolos indígenas en arte moderno"],
+  "pintura": ["pintura muralista mexicana","iconografía prehispánica","representaciones culturales de México","influencia americana en el arte","mexicanismo pictórico"],
+  "estados unidos": ["colaboraciones artísticas binacionales","influencia del cine estadounidense","hibridación cultural","coproducciones internacionales"],
+  "arte perspectiva de género": ["arte feminista","visualidades queer","crítica de género en el arte","representaciones no binarias"],
+  "género": ["arte con perspectiva feminista","representaciones queer","crítica de género en el cine","performance corporal femenino","visualidades no binarias"],
+  "enseñanza": ["educación artística en México","pedagogía de la danza","formación de músicos","didáctica del arte contemporáneo","programas culturales educativos"],
+  "evolución": ["cambios estilísticos","desarrollo artístico","trayectorias de autores","procesos históricos creativos"],
+"historia": ["historiografía", "arqueología", "cronología", "biografía"],
+ "museos": ["museo de arte", "museo de historia", "museo de ciencias", "museo interactivo"],
+"latinoamerica":  ["américa del sur", "américa central", "caribe"]
+
+    };
+
+
+// --- 🔧 Crear un diccionario paralelo con claves normalizadas ---
+const normalizedNarrowDict = {};
+for (const clave in narrowDict) {
+  const claveNormalizada = normalizarClave(clave);
+  normalizedNarrowDict[claveNormalizada] = narrowDict[clave];
+}
+
+    // --- Función principal con búsqueda flexible ---
+    function generarNarrowTerms() {
+      const entrada = document.getElementById("inputWords").value;
+      const salida = document.getElementById("outputList");
+      salida.innerHTML = "";
+
+      if (!entrada.trim()) {
+        alert("Por favor, ingresa al menos una palabra clave o idea central.");
+        return;
+      }
+
+      const tokens = entrada
+        .split(/[\n,]+/)
+        .map(t => normalizarClave(t))
+        .filter(t => t.length > 0);
+
+      tokens.forEach(token => {
+        const li = document.createElement("li");
+        let narrow = normalizedNarrowDict[token];
+
+        // --- Búsqueda flexible si no hay coincidencia exacta ---
+if (!narrow) {
+  // 1️⃣ Coincidencia parcial (inclusión) con claves normalizadas
+  const parcial = Object.keys(normalizedNarrowDict).find(
+    k => k.includes(token) || token.includes(k)
+  );
+  if (parcial) narrow = normalizedNarrowDict[parcial];
+}
+
+if (!narrow) {
+  // 2️⃣ Intento con primera palabra (por si es compuesta)
+  const primera = token.split(" ")[0];
+  if (normalizedNarrowDict[primera]) narrow = normalizedNarrowDict[primera];
+}
+
+
+        // --- Mostrar resultados o sugerencias ---
+        if (narrow) {
+          li.innerHTML = `<span class="word">${token}</span>: ${narrow.join(", ")}`;
+        } else {
+          const sugerencias = sugerirClaves(token);
+          if (sugerencias.length > 0) {
+            li.innerHTML = `<span class="word">${token}</span>: <i>sin coincidencia exacta. Sugerencias:</i> ${sugerencias.join(", ")}`;
+          } else {
+            li.innerHTML = `<span class="word">${token}</span>: <i>narrow terms no encontrados</i>`;
+          }
+        }
+
+        salida.appendChild(li);
+      });
+    }
+
+    // --- Función auxiliar: sugerir claves cercanas ---
+    function sugerirClaves(token) {
+      const keys = Object.keys(narrowDict);
+      const sugerencias = keys.filter(k => k.includes(token) || token.includes(k));
+      return sugerencias.slice(0, 6).map(s => s);
+    }
+  </script>
+
+</body>
+</html>
